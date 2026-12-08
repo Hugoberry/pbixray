@@ -37,6 +37,13 @@ _EMPTY_DF_STUBS = (
 )
 
 
+# Storage metadata of each table lives in ``<DimensionID>.<n>.tbl.xml``. Internal
+# hierarchy and relationship tables are prefixed ``H$`` / ``R$`` and are skipped by
+# rejecting any ``$`` in the id, so a table whose own id merely starts with H or R
+# (e.g. ``RENAES_<guid>``) is still loaded.
+TBL_XML_PATTERN = re.compile(r'^([^$]+?)\.(\d+)\.tbl\.xml$')
+
+
 class XmlMetadataSource:
     """Handles metadata extraction from XML files in XLSX Power Pivot models."""
     
@@ -157,7 +164,7 @@ class XmlMetadataSource:
 
     def _extract_tbl_metadata(self):
         self._load_xml_collection(
-            re.compile(r'^([^H$R$][^$]*?)\.(\d+)\.tbl\.xml$'),
+            TBL_XML_PATTERN,
             lambda s: XMObjectDocument.from_xml_string(s).root_object,
             self._tbl_objects, 'table',
         )
