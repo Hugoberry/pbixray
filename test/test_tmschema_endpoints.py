@@ -77,6 +77,13 @@ def test_tmschema_tables(rls_model):
     assert "Name" in df.columns
 
 
+def test_tmschema_tables_includes_calculated_tables(rls_model):
+    """Calculated tables have SystemFlags = 2; only bit 1 marks an internal table."""
+    names = set(rls_model.tmschema_tables["Name"])
+    assert {"DateTable", "Sales Metric"} <= names
+    assert not any(n.startswith(("H$", "R$", "U$")) for n in names)
+
+
 def test_tmschema_columns(rls_model):
     df = rls_model.tmschema_columns
     _check(df, nonempty=True)
