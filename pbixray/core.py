@@ -265,7 +265,7 @@ class PBIXRay:
 
     @property
     def tmschema_tables(self):
-        """Full table metadata (SystemFlags=0). Use .tables for a simple name list."""
+        """Full table metadata, excluding internal (SystemFlags bit 1) tables. Use .tables for a simple name list."""
         return self._metadata.source.tables_df
 
     @property

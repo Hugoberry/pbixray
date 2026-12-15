@@ -504,7 +504,7 @@ class SqliteMetadataSource:
             t.ModifiedTime,
             t.StructureModifiedTime
         FROM [Table] t
-        WHERE t.SystemFlags = 0;
+        WHERE (t.SystemFlags & 1) = 0;
         """
         return self._db.query(sql)
 
