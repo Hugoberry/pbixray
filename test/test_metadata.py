@@ -57,13 +57,35 @@ def test_sales_returns_relationships(sales_returns_model):
     assert _is_df(sales_returns_model.relationships)
 
 
-def test_relationships_keep_system_flagged_tables_and_inferred_names(sales_returns_model):
-    """SystemFlags = 2 tables (auto date tables here) are real; only bit 1 marks an internal table. Their
-    columns can have only an inferred name."""
-    rel = sales_returns_model.relationships
-    assert len(rel) == 9
-    assert rel["ToTableName"].str.startswith("LocalDateTable_").sum() == 1
-    assert rel[["FromColumnName", "ToColumnName"]].notna().all().all()
+@pytest.mark.parametrize("fixture, expected", [
+    # Auto date table
+    ("sales_returns_model", {("Calendar", "Date", "LocalDateTable", "Date")}),
+    # Auto date table and a user-defined calculated date table
+    ("rls_model", {
+        ("Sales", "SalesDate", "LocalDateTable", "Date"),
+        ("Sales", "Date Key", "DateTable", "DateKey"),
+    }),
+    # Calculated tables unrelated to dates
+    ("legacy_schema17_model", {
+        ("Segments_EnterData", "Price Range", "Segments_UnionRows", "Price Range"),
+        ("Segments_EnterData", "Price Range", "Segments_Datatable", "Price Range"),
+    }),
+])
+def test_relationships_include_calculated_tables(request, fixture, expected):
+    """Calculated tables have SystemFlags = 2; only bit 1 marks an internal table.
+    Their columns may have only an inferred name."""
+    model = request.getfixturevalue(fixture)
+    rel = model.relationships
+
+    # Auto date table names end in a GUID; compare on the prefix.
+    to_tables = rel["ToTableName"].str.replace(r"^LocalDateTable_.*", "LocalDateTable", regex=True)
+    actual = set(zip(rel["FromTableName"], rel["FromColumnName"], to_tables, rel["ToColumnName"]))
+    assert expected <= actual
+
+    # Every endpoint resolves to a real column, so no internal tables or null names leak in.
+    columns = set(zip(model.schema["TableName"], model.schema["ColumnName"]))
+    assert set(zip(rel["FromTableName"], rel["FromColumnName"])) <= columns
+    assert set(zip(rel["ToTableName"], rel["ToColumnName"])) <= columns
 
 
 def test_sales_returns_dax_measures(sales_returns_model):
